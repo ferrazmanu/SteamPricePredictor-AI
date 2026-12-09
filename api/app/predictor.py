@@ -9,8 +9,11 @@ from app.schemas import GameParametersUsed
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ARTIFACTS_DIR = BASE_DIR / "ml" / "artifacts"
 
-model = joblib.load(ARTIFACTS_DIR / "steam_price_model.joblib")
-scaler = joblib.load(ARTIFACTS_DIR / "steam_price_scaler.joblib")
+model_path = ARTIFACTS_DIR / "steam_price_model.joblib"
+scaler_path = ARTIFACTS_DIR / "steam_price_scaler.joblib"
+
+model = joblib.load(model_path)
+scaler = joblib.load(scaler_path)
 
 # aqui a gente vai guardar os ultimos valores calculados pra devolver estruturados na resposta
 last_prediction_meta: dict[str, float | GameParametersUsed | None] = {
