@@ -1,13 +1,16 @@
 # aqui a gente cria o servidor FastAPI a rota GET /health e a rota de POST /chat que vai receber o pedido do usuário e devolver a resposta do gemini com o preço estimado do jogo passando o predict_steam_price em tools
 
-import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from google import genai
-from google.genai import types
-from app.predictor import predict_steam_price, last_prediction_meta
-from app.schemas import ChatRequest, ChatResponse, GameParametersUsed
-from google.genai.errors import APIError, ClientError
+
+from app.chat_service import (
+    GeminiUpstreamError,
+    MissingApiKeyError,
+    PredictionMetadata,
+    process_chat_message,
+)
+from app.predictor import predict_steam_price
+from app.schemas import ChatRequest, ChatResponse
 
 app = FastAPI(title="Steam Price Estimator API", version="1.0.0")
 
@@ -19,6 +22,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+prediction_meta = PredictionMetadata()
+
 SYSTEM_INSTRUCTION = (
     "Você é um assistente especialista em precificação de jogos na Steam. "
     "Quando o usuário pedir uma estimativa de preço ou descrever um jogo, chame a ferramenta "
@@ -26,16 +31,6 @@ SYSTEM_INSTRUCTION = (
     "razoáveis para atributos não mencionados. Depois, explique o preço estimado de forma clara "
     "em português."
 )
-
-CANDIDATE_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-4-hydrogen",
-    "gemini-3-flash",
-]
 
 
 @app.get("/health")

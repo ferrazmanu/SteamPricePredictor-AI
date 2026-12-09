@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import os
+from typing import Callable
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError, ClientError
@@ -67,7 +68,7 @@ def _build_fallback_response(user_message: str) -> ChatResponse:
 def process_chat_message(
     user_message: str,
     system_instruction: str,
-    tool_fn: object,
+    tool_fn: Callable[..., object],
     prediction_meta: PredictionMetadata,
 ) -> ChatResponse:
     api_key = os.getenv("GEMINI_API_KEY")
