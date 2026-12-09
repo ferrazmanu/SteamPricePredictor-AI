@@ -6,7 +6,8 @@ import numpy as np
 from app.schemas import GameParametersUsed
 
 # sobe de de api/app/predictor.py até a raiz do projeto e aponta pra ml/artifacts
-ARTIFACTS_DIR = Path(__file__).resolve().parent.parent.parent / "ml" / "artifacts"
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+ARTIFACTS_DIR = BASE_DIR / "ml" / "artifacts"
 
 model = joblib.load(ARTIFACTS_DIR / "steam_price_model.joblib")
 scaler = joblib.load(ARTIFACTS_DIR / "steam_price_scaler.joblib")
