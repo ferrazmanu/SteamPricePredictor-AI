@@ -42,17 +42,29 @@ def chat_with_predictor(payload: ChatRequest) -> ChatResponse:
     last_prediction_meta["estimated_price_usd"] = None
     last_prediction_meta["parameters_used"] = None
 
-    client = genai.Client(api_key=api_key)
-    chat = client.chats.create(
-        model="gemini-3.5-flash",
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            tools=[predict_steam_price],
-            temperature=0.2,
-        ),
-    )
-
-    response = chat.send_message(payload.message)
+    try:
+        client = genai.Client(api_key=api_key)
+        chat = client.chats.create(
+            model="gemini-3.5-flash",
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+                tools=[predict_steam_price],
+                temperature=0.2,
+            ),
+        )
+        response = chat.send_message(payload.message)
+    except APIError as api_err:
+        # Captura erros específicos da API do Gemini (ex: 429 RESOURCE_EXHAUSTED / cota estourada)
+        status = api_err.code if isinstance(api_err.code, int) else 502
+        raise HTTPException(
+            status_code=status,
+            detail=f"Erro da API Gemini ({status}): {api_err.message}",
+        )
+    except Exception as exc:
+        # Captura qualquer outro erro inesperado no servidor ou no modelo .joblib
+        raise HTTPException(
+            status_code=500, detail=f"Erro interno na API {str(exc)}"
+        ) from exc
 
     price_val = last_prediction_meta["estimated_price_usd"]
     params_val = last_prediction_meta["parameters_used"]

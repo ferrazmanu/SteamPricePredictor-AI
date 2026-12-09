@@ -47,7 +47,10 @@ export function SteamPriceChat() {
       });
 
       if (!response.ok) {
-        throw new Error(`Falha na requisição: ${response.status}`);
+        const errorData: { detail?: string } = await response
+          .json()
+          .catch(() => ({}));
+        throw new Error(errorData.detail ?? `Erro HTTP ${response.status}`);
       }
 
       const data: ChatApiResponse = await response.json();
@@ -61,14 +64,18 @@ export function SteamPriceChat() {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch {
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Erro desconhecido ao consultar a API.";
+
       setMessages((prev) => [
         ...prev,
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          content:
-            "Não consegui falar com a API agora. Confirme se o FastAPI está rodando em http://localhost:8000.",
+          content: `⚠️ ${errorMessage}`,
         },
       ]);
     } finally {
