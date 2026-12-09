@@ -1,0 +1,69 @@
+# aqui a gente carrega os modelos de machine learning que foram treinados e salvos na pasta artifacts, e a gente vai usar eles pra fazer as previsões de preço dos jogos
+
+from pathlib import Path
+import joblib
+import numpy as np
+from app.schemas import GameParametersUsed
+
+# sobe de de api/app/predictor.py até a raiz do projeto e aponta pra ml/artifacts
+ARTIFACTS_DIR = Path(__file__).resolve().parent.parent.parent / "ml" / "artifacts"
+
+model = joblib.load(ARTIFACTS_DIR / "steam_price_model.joblib")
+scaler = joblib.load(ARTIFACTS_DIR / "steam_price_scaler.joblib")
+
+# aqui a gente vai guardar os ultimos valores calculados pra devolver estruturados na resposta
+last_prediction_meta: dict[str, float | GameParametersUsed | None] = {
+    "estimated_price_usd": None,
+    "parameters_used": None,
+}
+
+
+def predict_steam_price(
+    required_age: int = 0,
+    dlc_count: int = 0,
+    positive_reviews: int = 500,
+    negative_reviews: int = 50,
+    achievements: int = 20,
+    average_playtime_minutes: int = 600,
+    metacritic_score: int = 75,
+    recommendations: int = 300,
+) -> dict[str, object]:
+    """Estima o preço em USD de um jogo na Steam com base nas métricas do modelo"""
+    features = np.array(
+        [
+            [
+                required_age,
+                dlc_count,
+                positive_reviews,
+                negative_reviews,
+                achievements,
+                average_playtime_minutes,
+                metacritic_score,
+                recommendations,
+            ]
+        ],
+        dtype=np.float64,
+    )
+
+    # aqui aplica o mesmo scaler do treino antes de prever
+
+    scaled = scaler.transform(features)
+    raw_prediction = float(model.predict(scaled)[0][0])
+    price_usd = round(max(0.0, raw_prediction), 2)
+
+    params = GameParametersUsed(
+        required_age=required_age,
+        dlc_count=dlc_count,
+        positive_reviews=positive_reviews,
+        negative_reviews=negative_reviews,
+        achievements=achievements,
+        average_playtime_minutes=average_playtime_minutes,
+        metacritic_score=metacritic_score,
+        recommendations=recommendations,
+    )
+
+    # atualiza os últimos valores calculados
+    last_prediction_meta["estimated_price_usd"] = price_usd
+    last_prediction_meta["parameters_used"] = params
+
+    return {"estimated_price_usd": price_usd, "parameters_used": params.model_dump()}
