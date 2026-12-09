@@ -5,15 +5,24 @@ import joblib
 import numpy as np
 from app.schemas import GameParametersUsed
 
-# sobe de de api/app/predictor.py até a raiz do projeto e aponta pra ml/artifacts
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
-ARTIFACTS_DIR = BASE_DIR / "ml" / "artifacts"
 
+# sobe de de api/app/predictor.py até a raiz do projeto e aponta pra ml/artifacts
+def _resolve_artifacts_dir() -> Path:
+    current = Path(__file__).resolve().parent
+    for candidate in [current.parent.parent, current.parent]:
+        artifacts = candidate / "ml" / "artifacts"
+        if artifacts.exists():
+            return artifacts
+    raise FileNotFoundError(f"Pasta ml/artifacts não encontrada a partir de {current}")
+
+
+ARTIFACTS_DIR = _resolve_artifacts_dir()
 model_path = ARTIFACTS_DIR / "steam_price_model.joblib"
 scaler_path = ARTIFACTS_DIR / "steam_price_scaler.joblib"
 
 model = joblib.load(model_path)
 scaler = joblib.load(scaler_path)
+
 
 # aqui a gente vai guardar os ultimos valores calculados pra devolver estruturados na resposta
 last_prediction_meta: dict[str, float | GameParametersUsed | None] = {
